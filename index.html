@@ -205,41 +205,49 @@ function pct(a, b) { return b ? Math.round((a/b)*100) : 0; }
 
 var _histCache = null;
 
+var _reqId = 0;
+
 function loadData() {
   const fecha = document.getElementById('fecha-input').value;
+  const myId  = ++_reqId;
   document.getElementById('main').innerHTML = '<div class="state-msg"><div class="icon">&#9203;</div><div>Cargando...</div></div>';
 
   // Remove previous JSONP scripts
-  ['jsonp-daily','jsonp-hist'].forEach(function(id) {
-    var el = document.getElementById(id); if (el) el.remove();
-  });
+  Array.prototype.slice.call(document.querySelectorAll('script[id^="jsonp-"]')).forEach(function(el) { el.remove(); });
 
   var dailyData = null;
   var dailyDone = false;
   var histDone  = _histCache !== null;
 
   function tryRender() {
+    if (myId !== _reqId) return;            // ya se pidio otra fecha
     if (dailyDone && histDone) render(dailyData, fecha);
   }
 
-  // Daily data
-  window._dailyCallback = function(data) {
+  // Daily data: callback unico por pedido, para que una respuesta atrasada
+  // de otra fecha nunca se dibuje en la fecha actual
+  var cbName = '_dailyCb' + myId;
+  window[cbName] = function(data) {
+    if (myId !== _reqId) return;
+    if (data && data.fecha && data.fecha !== fecha) return;
     dailyData = data; dailyDone = true; tryRender();
   };
-  var s1 = document.createElement('script'); s1.id = 'jsonp-daily';
-  s1.src = API + '?fecha=' + fecha + '&callback=_dailyCallback';
+  var s1 = document.createElement('script'); s1.id = 'jsonp-daily-' + myId;
+  s1.src = API + '?fecha=' + fecha + '&callback=' + cbName;
   s1.onerror = function() {
+    if (myId !== _reqId) return;
     document.getElementById('main').innerHTML = '<div class="state-msg"><div class="icon">&#10060;</div><div>Error al cargar datos.</div></div>';
   };
   document.body.appendChild(s1);
 
   // Historico (cached after first load)
   if (_histCache) { tryRender(); return; }
-  window._histCallback = function(data) {
+  var hName = '_histCb' + myId;
+  window[hName] = function(data) {
     _histCache = data; histDone = true; tryRender();
   };
-  var s2 = document.createElement('script'); s2.id = 'jsonp-hist';
-  s2.src = API + '?action=historico&dias=14&callback=_histCallback';
+  var s2 = document.createElement('script'); s2.id = 'jsonp-hist-' + myId;
+  s2.src = API + '?action=historico&dias=14&callback=' + hName;
   document.body.appendChild(s2);
 }
 
