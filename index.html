@@ -2,622 +2,916 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard Grifo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Reporte de Turno</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+input[type=checkbox] { -webkit-appearance: checkbox; appearance: checkbox; }
+
 :root {
   --ink:     #1a1a2e;
   --bg:      #f0f4f8;
   --card:    #ffffff;
-  --border:  #e2e8f0;
+  --border:  #dde3ec;
   --diesel:  #1a1a2e;
   --regular: #16a34a;
   --premium: #2563a8;
+  --accent:  #2563a8;
   --ok:      #16a34a;
   --fail:    #dc2626;
-  --warn:    #d97706;
   --gray:    #6b7280;
   --mono:    'Courier New', monospace;
 }
-body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; padding-bottom:40px; }
 
-/* Header */
-.header { background:var(--ink); color:#fff; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; }
-.header-left { display:flex; align-items:center; gap:10px; }
-.header-title { font-size:14px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
-.header-sub { font-size:10px; opacity:.5; margin-top:1px; }
-.date-nav { display:flex; align-items:center; gap:6px; background:rgba(255,255,255,.1); border-radius:8px; padding:6px 10px; }
-.date-nav button { background:none; border:none; color:#fff; font-size:18px; cursor:pointer; padding:0 2px; opacity:.7; line-height:1; }
-.date-nav button:hover { opacity:1; }
-.date-nav input[type="date"] { background:none; border:none; color:#fff; font-size:12px; font-weight:600; outline:none; cursor:pointer; }
-.date-nav input::-webkit-calendar-picker-indicator { filter:invert(1); opacity:.6; }
+body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--ink); padding-bottom:60px; min-height:100vh; }
 
-/* Container */
-.container { max-width:600px; margin:0 auto; padding:14px; }
+.header { background:var(--ink); color:#fff; padding:14px 18px; display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:100; }
+.header-title { font-size:15px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.header-sub { font-size:11px; opacity:.5; margin-top:1px; }
 
-/* State */
-.state-msg { text-align:center; padding:60px 20px; color:var(--gray); }
-.state-msg .icon { font-size:40px; margin-bottom:10px; }
+.loading-banner { background:#fef3c7; border-bottom:1px solid #fde68a; padding:10px 18px; font-size:13px; color:#92400e; display:flex; align-items:center; gap:8px; }
 
-/* Status banner */
-.status-banner { border-radius:12px; padding:14px 18px; margin-bottom:14px; display:flex; align-items:center; gap:12px; }
-.status-banner.ok   { background:#dcfce7; border:1.5px solid #86efac; }
-.status-banner.fail { background:#fee2e2; border:1.5px solid #fca5a5; }
-.status-banner.warn { background:#fef3c7; border:1.5px solid #fde68a; }
-.status-icon { font-size:28px; flex-shrink:0; }
-.status-text h2 { font-size:15px; font-weight:700; }
-.status-text p  { font-size:12px; margin-top:2px; opacity:.7; }
-.status-banner.ok   .status-text h2 { color:#15803d; }
-.status-banner.fail .status-text h2 { color:var(--fail); }
-.status-banner.warn .status-text h2 { color:var(--warn); }
+.container { max-width:640px; margin:0 auto; padding:16px; }
+.section { margin-bottom:16px; }
+.section-title { font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--gray); padding-bottom:8px; border-bottom:2px solid var(--border); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex-shrink:0; }
+.dot-diesel { background:var(--diesel); } .dot-regular { background:var(--regular); } .dot-premium { background:var(--premium); }
+.dot-dark { background:var(--ink); } .dot-credit { background:#7c3aed; } .dot-gas { background:#f59e0b; } .dot-galonera { background:#0891b2; }
 
-/* Card */
-.card { background:var(--card); border-radius:12px; border:1px solid var(--border); margin-bottom:14px; overflow:hidden; }
-.card-header { padding:10px 16px; font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--gray); border-bottom:1px solid var(--border); }
-.card-body { padding:16px; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+.card-body { padding:14px; }
 
-/* Big number */
-.big-number { text-align:center; padding:20px 16px 12px; }
-.big-number .label { font-size:11px; color:var(--gray); margin-bottom:4px; letter-spacing:.06em; text-transform:uppercase; }
-.big-number .value { font-size:42px; font-weight:800; font-family:var(--mono); color:var(--ink); letter-spacing:-.02em; line-height:1; }
-
-/* Fuel bars */
-.fuel-bars { display:flex; flex-direction:column; gap:10px; }
-.fuel-row { display:flex; align-items:center; gap:10px; }
-.fuel-lbl { font-size:11px; font-weight:700; width:60px; flex-shrink:0; }
-.fuel-lbl.diesel  { color:var(--diesel); }
-.fuel-lbl.regular { color:var(--regular); }
-.fuel-lbl.premium { color:var(--premium); }
-.bar-wrap { flex:1; height:10px; background:#f1f5f9; border-radius:5px; overflow:hidden; }
-.bar { height:100%; border-radius:5px; transition:width .6s ease; }
-.bar.diesel  { background:var(--diesel); }
-.bar.regular { background:var(--regular); }
-.bar.premium { background:var(--premium); }
-.fuel-amt { font-size:12px; font-family:var(--mono); font-weight:600; width:80px; text-align:right; flex-shrink:0; }
-
-/* Galones */
-.gal-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
-.gal-item { text-align:center; padding:12px 8px; background:#f8fafc; border-radius:8px; border:1px solid var(--border); }
-.gal-item .gal-label { font-size:10px; font-weight:700; letter-spacing:.06em; margin-bottom:6px; }
-.gal-item .gal-label.diesel  { color:var(--diesel); }
-.gal-item .gal-label.regular { color:var(--regular); }
-.gal-item .gal-label.premium { color:var(--premium); }
-.gal-item .gal-val { font-size:18px; font-weight:700; font-family:var(--mono); }
-.gal-item .gal-unit { font-size:10px; color:var(--gray); margin-top:2px; }
-
-/* Pagos */
-.pagos-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.pago-item { background:#f8fafc; border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; border:1px solid var(--border); }
-.pago-label { font-size:12px; color:var(--gray); font-weight:600; }
-.pago-val   { font-size:14px; font-family:var(--mono); font-weight:700; }
-.pago-item.highlight { background:#eff6ff; border-color:#bfdbfe; }
-.pago-item.highlight .pago-val { color:var(--diesel); }
-
-/* Turnos */
-.turnos-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.turno-card { border-radius:10px; padding:14px; border:1.5px solid var(--border); }
-.turno-card.ok   { border-color:#86efac; background:#f0fdf4; }
-.turno-card.fail { border-color:#fca5a5; background:#fff5f5; }
-.turno-card.empty { background:#f9fafb; }
-.turno-title { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin-bottom:10px; }
-.turno-stat { display:flex; justify-content:space-between; margin-bottom:5px; font-size:12px; }
-.turno-stat .lbl { color:var(--gray); }
-.turno-stat .val { font-family:var(--mono); font-weight:600; }
-.turno-badge { display:inline-block; margin-top:8px; padding:3px 8px; border-radius:20px; font-size:11px; font-weight:700; }
-.turno-badge.ok   { background:#dcfce7; color:#15803d; }
-.turno-badge.fail { background:#fee2e2; color:var(--fail); }
-
-/* Footer */
-.footer { text-align:center; font-size:11px; color:#ccc; margin-top:20px; }
-
-/* ── Tank visuals ── */
-.tanks-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.tank-item { display:flex; flex-direction:column; align-items:center; gap:8px; }
-.tank-label { font-size:11px; font-weight:700; letter-spacing:.06em; text-align:center; }
-.tank-label.diesel  { color:var(--diesel); }
-.tank-label.regular { color:var(--regular); }
-.tank-label.premium { color:var(--premium); }
-.tank-wrap { position:relative; width:70px; height:120px; }
-.tank-body {
-  width:70px; height:120px; border-radius:8px;
-  border:2px solid #cbd5e1; background:#f1f5f9;
-  overflow:hidden; position:relative;
+.field { display:flex; flex-direction:column; gap:4px; }
+.field label { font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--gray); }
+.field input[type=number], .field input[type=text], .field input[type=date], .field select {
+  background:var(--card); border:1.5px solid var(--border); border-radius:6px;
+  padding:9px 11px; font-size:15px; font-family:var(--mono); color:var(--ink); width:100%; -webkit-appearance:none;
 }
-.tank-fill {
-  position:absolute; bottom:0; left:0; right:0;
-  border-radius:0 0 6px 6px;
-  transition:height .8s ease;
-}
-.tank-fill.diesel  { background:linear-gradient(180deg,#6b7280,#1a1a2e); }
-.tank-fill.regular { background:linear-gradient(180deg,#4ade80,#16a34a); }
-.tank-fill.premium { background:linear-gradient(180deg,#60a5fa,#2563a8); }
-.tank-fill.low     { background:linear-gradient(180deg,#fca5a5,#dc2626) !important; }
-.tank-pct {
-  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-  font-size:13px; font-weight:800; color:var(--ink); text-shadow:0 1px 2px rgba(255,255,255,.8);
-}
-.tank-gal { font-size:12px; font-family:var(--mono); font-weight:600; text-align:center; color:var(--gray); }
-.tank-cap { font-size:10px; color:#bbb; text-align:center; }
-.tank-alert { font-size:10px; color:var(--fail); font-weight:700; text-align:center; }
+.field input:focus, .field select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,168,.1); }
+.field input.diesel  { border-left:3px solid var(--diesel); }
+.field input.regular { border-left:3px solid var(--regular); }
+.field input.premium { border-left:3px solid var(--premium); }
 
-/* ── Charts ── */
-.chart-wrap { position:relative; height:180px; margin:4px 0; }
-.chart-bars { display:flex; align-items:flex-end; gap:4px; height:150px; padding:0 4px; }
-.chart-bar-group { display:flex; flex-direction:column; align-items:center; flex:1; gap:2px; }
-.chart-bar { width:100%; border-radius:3px 3px 0 0; transition:height .4s ease; min-height:2px; cursor:pointer; }
-.chart-bar:hover { opacity:.8; }
-.chart-label { font-size:9px; color:var(--gray); text-align:center; margin-top:3px; white-space:nowrap; }
-.chart-val { font-size:9px; font-weight:700; color:var(--ink); text-align:center; }
-.chart-legend { display:flex; gap:12px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
-.legend-item { display:flex; align-items:center; gap:4px; font-size:11px; color:var(--gray); }
-.legend-dot { width:8px; height:8px; border-radius:2px; flex-shrink:0; }
-.mes-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
-.mes-stat { text-align:center; background:#f8fafc; border-radius:8px; padding:12px 8px; border:1px solid var(--border); }
-.mes-stat .ms-val { font-size:18px; font-weight:800; font-family:var(--mono); color:var(--ink); }
-.mes-stat .ms-lbl { font-size:10px; color:var(--gray); margin-top:3px; letter-spacing:.04em; text-transform:uppercase; }
+.fuel-badge { font-size:10px; font-weight:700; letter-spacing:.06em; padding:2px 7px; border-radius:3px; display:inline-block; margin-bottom:3px; }
+.fuel-badge.diesel  { background:#e2e8f0; color:var(--diesel); }
+.fuel-badge.regular { background:#dcfce7; color:var(--regular); }
+.fuel-badge.premium { background:#dbeafe; color:var(--premium); }
+
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+.surtidores-wrap { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+.live-calc { background:#f8fafc; border:1.5px solid var(--border); border-radius:8px; padding:12px 14px; margin-top:12px; }
+.live-calc-title { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--gray); margin-bottom:10px; }
+.live-row { display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #eee; font-size:14px; }
+.live-row:last-child { border-bottom:none; }
+.live-row .lbl { color:var(--gray); font-size:13px; }
+.live-row .val { font-family:var(--mono); font-weight:700; }
+.live-row.total-row .lbl { font-weight:700; color:var(--ink); font-size:14px; }
+.live-row.total-row .val { font-size:16px; color:var(--accent); }
+
+.dynamic-list { display:flex; flex-direction:column; gap:6px; }
+.dynamic-item { display:flex; align-items:center; gap:8px; }
+.dynamic-item input {
+  flex:1; background:var(--card); border:1.5px solid var(--border); border-radius:6px;
+  padding:9px 11px; font-size:15px; font-family:var(--mono); color:var(--ink);
+}
+.dynamic-item input.wide { flex:2; font-family:inherit; }
+.dynamic-item input:focus { outline:none; border-color:var(--accent); }
+.btn-remove { background:none; border:none; color:#ccc; font-size:20px; cursor:pointer; padding:4px; flex-shrink:0; line-height:1; }
+.btn-remove:hover { color:var(--fail); }
+.btn-add { margin-top:6px; background:none; border:1.5px dashed var(--border); border-radius:6px; padding:8px; width:100%; color:#aaa; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; transition:all .15s; }
+.btn-add:hover { border-color:var(--accent); color:var(--accent); background:#f0f6ff; }
+
+.subtotal { margin-top:8px; padding:8px 12px; background:#f8fafc; border-radius:6px; display:flex; justify-content:space-between; font-size:13px; color:var(--gray); }
+.subtotal span { font-family:var(--mono); font-weight:700; color:var(--ink); }
+
+.nocap-btn { flex-shrink:0; padding:6px 10px; border-radius:6px; border:1.5px solid var(--border); background:#fff; color:#aaa; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap; transition:all .15s; line-height:1; }
+.nocap-btn.active { background:#fee2e2; color:var(--fail); border-color:var(--fail); }
+
+.credit-wrapper { background:#faf9f7; border:1.5px solid var(--border); border-radius:8px; padding:10px; margin-bottom:6px; display:flex; flex-direction:column; gap:8px; position:relative; }
+.credit-wrapper .btn-remove { position:absolute; top:6px; right:8px; }
+.credit-row1 { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; padding-right:24px; }
+.credit-row1 input { border:1.5px solid var(--border); border-radius:6px; padding:8px 10px; font-size:14px; width:100%; }
+.credit-row1 select { border:1.5px solid var(--border); border-radius:6px; padding:8px 6px; font-size:13px; font-weight:600; background:#fff; min-width:100px; }
+.credit-row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.credit-row2 input { border:1.5px solid var(--border); border-radius:6px; padding:8px 10px; font-size:14px; font-family:var(--mono); width:100%; }
+.item-label { font-size:10px; font-weight:700; letter-spacing:.04em; color:var(--gray); margin-bottom:3px; }
+
+.gas-wrapper { background:#fffbeb; border:1.5px solid #fde68a; border-radius:8px; padding:10px; margin-bottom:6px; display:grid; grid-template-columns:1fr 1fr; gap:8px; position:relative; padding-right:34px; }
+.galonera-wrapper { background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:8px; padding:10px; margin-bottom:6px; display:grid; grid-template-columns:1fr 1fr; gap:8px; position:relative; padding-right:34px; }
+.gas-wrapper input, .galonera-wrapper input { border:1.5px solid var(--border); border-radius:6px; padding:8px 10px; font-size:14px; width:100%; background:#fff; }
+
+.turno-toggle { display:flex; border:1.5px solid var(--border); border-radius:6px; overflow:hidden; }
+.turno-toggle input[type=radio] { display:none; }
+.turno-toggle label { flex:1; text-align:center; padding:10px; font-size:14px; font-weight:600; cursor:pointer; background:var(--card); color:#aaa; transition:all .15s; }
+.turno-toggle input:checked + label { background:var(--ink); color:#fff; }
+
+.cuadre-preview { border-radius:10px; overflow:hidden; border:2px solid var(--border); margin-top:4px; }
+.cuadre-header { padding:12px 16px; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; background:var(--ink); color:#fff; }
+.cuadre-body { padding:14px; background:#fff; }
+.cuadre-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #f3f4f6; font-size:14px; }
+.cuadre-row:last-child { border-bottom:none; }
+.cuadre-row .cl { color:var(--gray); }
+.cuadre-row .cv { font-family:var(--mono); font-weight:600; }
+.cuadre-row.big .cl { font-weight:700; color:var(--ink); font-size:15px; }
+.cuadre-row.big .cv { font-size:17px; }
+.cuadre-divider { height:1px; background:#e5e7eb; margin:8px 0; }
+.cuadre-result { padding:12px 16px; font-size:15px; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+.cuadre-result.ok   { background:#dcfce7; color:#15803d; }
+.cuadre-result.warn { background:#fef3c7; color:#92400e; }
+
+.submit-area { margin-top:20px; border-radius:10px; background:var(--ink); padding:18px; }
+.btn-submit { width:100%; padding:14px; border:none; border-radius:6px; font-size:16px; font-weight:700; letter-spacing:.04em; cursor:pointer; transition:all .2s; }
+.btn-submit.ok   { background:#fff; color:var(--ink); }
+.btn-submit.warn { background:#fef3c7; color:#92400e; }
+
+.prev-tag { font-size:10px; color:#aaa; margin-top:2px; font-family:var(--mono); }
 </style>
 </head>
 <body>
 
 <div class="header">
-  <div class="header-left">
-    <span style="font-size:20px;">&#9981;</span>
-    <div>
-      <div class="header-title">Reporte Diario</div>
-      <div class="header-sub">Grifo &mdash; Para direccion</div>
-    </div>
-  </div>
-  <div class="date-nav">
-    <button onclick="changeDate(-1)">&#8249;</button>
-    <input type="date" id="fecha-input" onchange="loadData()">
-    <button onclick="changeDate(1)">&#8250;</button>
+  <span style="font-size:22px;">&#9981;</span>
+  <div>
+    <div class="header-title">Reporte de Turno</div>
+    <div class="header-sub">Grifo &mdash; Sistema de cuadre</div>
   </div>
 </div>
 
-<div class="container" id="main">
-  <div class="state-msg"><div class="icon">&#9203;</div><div>Cargando...</div></div>
+<div id="loading-banner" class="loading-banner">
+  &#9203; Cargando datos...
+</div>
+
+<div class="container">
+
+  <!-- fecha y turno ocultos - se calculan automaticamente -->
+  <input type="hidden" id="fecha">
+  <input type="hidden" id="turno-val" value="Dia">
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-dark"></span> Precios de combustible</div>
+    <div class="card"><div class="card-body">
+      <p style="font-size:12px;color:var(--gray);margin-bottom:10px;">Solo cambiar si hubo cambio de precio.</p>
+      <div class="grid-3">
+        <div class="field"><span class="fuel-badge diesel">DIESEL</span>
+          <input type="number" step="0.01" id="precio-diesel" class="diesel" placeholder="0.00" oninput="recalcular()"></div>
+        <div class="field"><span class="fuel-badge regular">REGULAR</span>
+          <input type="number" step="0.01" id="precio-regular" class="regular" placeholder="0.00" oninput="recalcular()"></div>
+        <div class="field"><span class="fuel-badge premium">PREMIUM</span>
+          <input type="number" step="0.01" id="precio-premium" class="premium" placeholder="0.00" oninput="recalcular()"></div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-diesel"></span> Lecturas de surtidores</div>
+    <div class="card"><div class="card-body">
+      <div class="surtidores-wrap" id="surtidores-wrap"></div>
+      <div class="live-calc">
+        <div class="live-calc-title">Venta calculada</div>
+        <div class="live-row"><span class="lbl">Diesel</span><span class="val" id="lc-gal-diesel">-- gal -- S/</span></div>
+        <div class="live-row"><span class="lbl">Regular</span><span class="val" id="lc-gal-regular">-- gal -- S/</span></div>
+        <div class="live-row"><span class="lbl">Premium</span><span class="val" id="lc-gal-premium">-- gal -- S/</span></div>
+        <div class="live-row total-row"><span class="lbl">Total vendido</span><span class="val" id="lc-total">S/ --</span></div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-dark"></span> Efectivo y gastos</div>
+    <div class="card"><div class="card-body">
+      <div class="grid-2">
+        <div class="field"><label>Efectivo S/</label>
+          <input type="number" step="0.01" id="efectivo" placeholder="0.00" oninput="recalcular()"></div>
+        <div class="field"><label>Almuerzo S/</label>
+          <input type="number" step="0.01" id="almuerzo" placeholder="0.00" oninput="recalcular()"></div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-dark"></span> Visa / Tarjeta</div>
+    <div class="card"><div class="card-body">
+      <div class="dynamic-list" id="list-visa"></div>
+      <button class="btn-add" onclick="addSimple('visa')">+ Agregar pago</button>
+      <div class="subtotal">Total Visa <span id="sub-visa">S/ 0.00</span></div>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-dark"></span> Depositos bancarios</div>
+    <div class="card"><div class="card-body">
+      <div class="dynamic-list" id="list-dep"></div>
+      <button class="btn-add" onclick="addSimple('dep')">+ Agregar deposito</button>
+      <div class="subtotal">Total Depositos <span id="sub-dep">S/ 0.00</span></div>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-dark"></span> Pagos QR Izipay</div>
+    <div class="card"><div class="card-body">
+      <div class="dynamic-list" id="list-izipay"></div>
+      <button class="btn-add" onclick="addNocap('izipay')">+ Agregar pago</button>
+      <div class="subtotal">Total Izipay <span id="sub-izipay">S/ 0.00</span></div>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-dark"></span> Pagos Yape BCP</div>
+    <div class="card"><div class="card-body">
+      <div class="dynamic-list" id="list-yape"></div>
+      <button class="btn-add" onclick="addNocap('yape')">+ Agregar pago</button>
+      <div class="subtotal">Total Yape <span id="sub-yape">S/ 0.00</span></div>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-credit"></span> Creditos</div>
+    <div class="card"><div class="card-body">
+      <div id="list-credito"></div>
+      <button class="btn-add" onclick="addCredito()">+ Agregar credito</button>
+      <div class="subtotal">Total Creditos <span id="sub-credito">S/ 0.00</span></div>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-dark"></span> Gastos extra</div>
+    <div class="card"><div class="card-body">
+      <div class="dynamic-list" id="list-gasto"></div>
+      <button class="btn-add" onclick="addGasto()">+ Agregar gasto</button>
+      <div class="subtotal">Total Gastos extra <span id="sub-gasto">S/ 0.00</span></div>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-gas"></span> Venta de Gas</div>
+    <div class="card"><div class="card-body">
+      <div id="list-gas"></div>
+      <button class="btn-add" onclick="addGas()">+ Agregar venta de gas</button>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-galonera"></span> Venta de Galoneras</div>
+    <div class="card"><div class="card-body">
+      <div id="list-galonera"></div>
+      <button class="btn-add" onclick="addGalonera()">+ Agregar venta de galonera</button>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot" style="background:#0891b2;"></span> Varillas</div>
+    <div class="card"><div class="card-body">
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div class="field"><span class="fuel-badge diesel">DIESEL 1</span>
+          <input type="number" step="0.1" id="var-d1" placeholder="0.0"></div>
+        <div class="field"><span class="fuel-badge regular">REGULAR</span>
+          <input type="number" step="0.1" id="var-reg" placeholder="0.0"></div>
+        <div class="field"><span class="fuel-badge premium">PREMIUM</span>
+          <input type="number" step="0.1" id="var-prem" placeholder="0.0"></div>
+        <div class="field"><span class="fuel-badge diesel">DIESEL 2</span>
+          <input type="number" step="0.1" id="var-d2" placeholder="0.0"></div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="dot dot-dark"></span> Resumen del turno</div>
+    <div class="cuadre-preview">
+      <div class="cuadre-header">Cuadre antes de enviar</div>
+      <div class="cuadre-body">
+        <div class="cuadre-row big"><span class="cl">Venta total</span><span class="cv" id="cp-teorico">S/ --</span></div>
+        <div class="cuadre-divider"></div>
+        <div class="cuadre-row"><span class="cl">Efectivo</span><span class="cv" id="cp-efectivo">S/ 0.00</span></div>
+        <div class="cuadre-row"><span class="cl">Visa</span><span class="cv" id="cp-visa">S/ 0.00</span></div>
+        <div class="cuadre-row"><span class="cl">Depositos</span><span class="cv" id="cp-dep">S/ 0.00</span></div>
+        <div class="cuadre-row"><span class="cl">Izipay</span><span class="cv" id="cp-izipay">S/ 0.00</span></div>
+        <div class="cuadre-row"><span class="cl">Yape</span><span class="cv" id="cp-yape">S/ 0.00</span></div>
+        <div class="cuadre-row"><span class="cl">Creditos</span><span class="cv" id="cp-credito">S/ 0.00</span></div>
+        <div class="cuadre-row"><span class="cl">Almuerzo</span><span class="cv" id="cp-almuerzo">S/ 0.00</span></div>
+        <div class="cuadre-row"><span class="cl">Gastos extra</span><span class="cv" id="cp-gastos">S/ 0.00</span></div>
+        <div class="cuadre-divider"></div>
+        <div class="cuadre-row big"><span class="cl">Total cobrado</span><span class="cv" id="cp-cobrado">S/ --</span></div>
+      </div>
+      <div class="cuadre-result" id="cp-result">
+        <span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="submit-area">
+    <button class="btn-submit ok" id="btn-enviar" onclick="enviar()">ENVIAR REPORTE</button>
+  </div>
+
 </div>
 
 <script>
-const API = "https://script.google.com/macros/s/AKfycbxlNHV4j5j_7O0wn4jdQsHpycRhBNcbiChRtSCGcPP2LcBKzgAXyojw5mseH2I0EP5EWA/exec";
+const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzyzGIILjXC_U0ayPYCIbdTcF4C9cgysT2IDxX-jq5_hKLbyjis3zWHzDCseTMujGz25w/exec";
 
-function getToday() {
-  const now  = new Date();
-  const peru = new Date(now.getTime() - 5*60*60*1000);
-  return peru.toISOString().split('T')[0];
-}
+const SURTIDORES = [
+  {id:'s1', tipo:'diesel', label:'DIESEL'},   {id:'s2', tipo:'diesel', label:'DIESEL'},
+  {id:'s3', tipo:'diesel', label:'DIESEL'},   {id:'s4', tipo:'regular', label:'REGULAR'},
+  {id:'s5', tipo:'premium', label:'PREMIUM'}, {id:'s6', tipo:'diesel', label:'DIESEL'},
+  {id:'s7', tipo:'regular', label:'REGULAR'}, {id:'s8', tipo:'premium', label:'PREMIUM'},
+  {id:'s9', tipo:'diesel', label:'DIESEL'},   {id:'s10', tipo:'premium', label:'PREMIUM'},
+  {id:'s11', tipo:'regular', label:'REGULAR'},{id:'s12', tipo:'diesel', label:'DIESEL'},
+  {id:'s13', tipo:'diesel', label:'DIESEL'},  {id:'s14', tipo:'premium', label:'PREMIUM'},
+  {id:'s15', tipo:'regular', label:'REGULAR'},{id:'s16', tipo:'diesel', label:'DIESEL'},
+];
 
-function changeDate(d) {
-  const inp = document.getElementById('fecha-input');
-  const dt  = new Date(inp.value + 'T12:00:00');
-  dt.setDate(dt.getDate() + d);
-  inp.value = dt.toISOString().split('T')[0];
-  loadData();
-}
+let prevReadings = {}, prevPrices = {};
 
-function fmt(n) {
-  if (!n && n !== 0) return 'S/ --';
-  return 'S/ ' + parseFloat(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-}
-function fmtGal(n) { return (parseFloat(n)||0).toFixed(3); }
-function pct(a, b) { return b ? Math.round((a/b)*100) : 0; }
-
-var _histCache = null;
-
-function loadData() {
-  const fecha = document.getElementById('fecha-input').value;
-  document.getElementById('main').innerHTML = '<div class="state-msg"><div class="icon">&#9203;</div><div>Cargando...</div></div>';
-
-  // Remove previous JSONP scripts
-  ['jsonp-daily','jsonp-hist'].forEach(function(id) {
-    var el = document.getElementById(id); if (el) el.remove();
-  });
-
-  var dailyData = null;
-  var dailyDone = false;
-  var histDone  = _histCache !== null;
-
-  function tryRender() {
-    if (dailyDone && histDone) render(dailyData, fecha);
+function buildSurtidores() {
+  const wrap = document.getElementById('surtidores-wrap');
+  wrap.innerHTML = '';
+  const left = SURTIDORES.slice(0, 8), right = SURTIDORES.slice(8, 16);
+  for (let i = 0; i < 8; i++) {
+    [left[i], right[i]].forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'field';
+      const prev = prevReadings[s.id] || 0;
+      div.innerHTML =
+        '<span class="fuel-badge ' + s.tipo + '">' + s.label + '</span>' +
+        '<input type="number" step="0.001" id="' + s.id + '" placeholder="0.000" class="' + s.tipo + '" oninput="recalcular()">' +
+        '<div class="prev-tag">Anterior: ' + (prev ? prev.toFixed(3) : '--') + '</div>';
+      wrap.appendChild(div);
+    });
   }
-
-  // Daily data
-  window._dailyCallback = function(data) {
-    dailyData = data; dailyDone = true; tryRender();
-  };
-  var s1 = document.createElement('script'); s1.id = 'jsonp-daily';
-  s1.src = API + '?fecha=' + fecha + '&callback=_dailyCallback';
-  s1.onerror = function() {
-    document.getElementById('main').innerHTML = '<div class="state-msg"><div class="icon">&#10060;</div><div>Error al cargar datos.</div></div>';
-  };
-  document.body.appendChild(s1);
-
-  // Historico (cached after first load)
-  if (_histCache) { tryRender(); return; }
-  window._histCallback = function(data) {
-    _histCache = data; histDone = true; tryRender();
-  };
-  var s2 = document.createElement('script'); s2.id = 'jsonp-hist';
-  s2.src = API + '?action=historico&dias=14&callback=_histCallback';
-  document.body.appendChild(s2);
 }
 
-function renderTankGrid(varillas) {
-  if (!varillas) return '<div style="font-size:12px;color:var(--gray);padding:8px;">Sin lecturas para este turno.</div>';
-  var tanks = [
-    {key:'diesel1', label:'DIESEL', tipo:'diesel'},
-    {key:'regular', label:'REGULAR', tipo:'regular'},
-    {key:'premium', label:'PREMIUM', tipo:'premium'},
-    {key:'diesel2', label:'DIESEL', tipo:'diesel'},
-  ];
-  var html = '';
-  tanks.forEach(function(t) {
-    var tank = varillas[t.key];
-    if (!tank || tank.galones === null) {
-      html += '<div class="tank-item"><div class="tank-label ' + t.tipo + '">' + t.label + '</div>';
-      html += '<div class="tank-cap">—</div>';
-      html += '<div class="tank-wrap"><div class="tank-body"></div></div>';
-      html += '<div class="tank-gal" style="color:#bbb;">Sin lectura</div></div>';
-      return;
+function getLastTurnoJSONP() {
+  return new Promise((resolve, reject) => {
+    const callbackName = '_lastTurnoCallback_' + Date.now();
+    const script = document.createElement('script');
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('Tiempo de espera agotado al consultar el Apps Script.'));
+    }, 12000);
+
+    function cleanup() {
+      clearTimeout(timeout);
+      try { delete window[callbackName]; } catch(e) { window[callbackName] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
     }
-    var pct = tank.pct || 0;
-    var isLow = pct < 20;
-    var fillClass = 'tank-fill ' + t.tipo + (isLow ? ' low' : '');
-    html += '<div class="tank-item">';
-    html += '<div class="tank-label ' + t.tipo + '">' + t.label + '</div>';
-    html += '<div class="tank-cap">~' + (Math.round(tank.cap/1000)*1000 || Math.round(tank.cap/100)*100) + ' gal</div>';
-    html += '<div class="tank-wrap"><div class="tank-body">';
-    html += '<div class="' + fillClass + '" style="height:' + pct + '%"></div>';
-    html += '<div class="tank-pct">' + pct + '%</div>';
-    html += '</div></div>';
-    html += '<div class="tank-gal">' + tank.galones.toFixed(0) + ' gal</div>';
-    if (isLow) html += '<div class="tank-alert">&#9888;&#65039; Nivel bajo</div>';
-    html += '</div>';
+
+    window[callbackName] = function(data) {
+      cleanup();
+      resolve(data);
+    };
+
+    script.onerror = function() {
+      cleanup();
+      reject(new Error('El Apps Script no pudo devolver la lectura de lastTurno.'));
+    };
+
+    script.src = WEBHOOK_URL
+      + '?action=lastTurno'
+      + '&callback=' + encodeURIComponent(callbackName)
+      + '&_=' + Date.now();
+    document.body.appendChild(script);
   });
-  return html;
 }
 
-function renderTanks(varillas, varillasPorTurno) {
-  var hasNoche = varillasPorTurno && varillasPorTurno['Noche'];
-  var hasDia   = varillasPorTurno && varillasPorTurno['Dia'];
-  var defaultTurno = hasNoche ? 'Noche' : 'Dia';
-  var defaultV = hasNoche ? varillasPorTurno['Noche'] : (hasDia ? varillasPorTurno['Dia'] : varillas);
-
-  var inkStyle   = 'background:var(--ink);color:#fff;';
-  var plainStyle = 'background:#fff;color:#aaa;';
-  var btnBase    = 'padding:3px 10px;font-size:11px;font-weight:600;border:none;cursor:pointer;';
-  var diaStyle   = btnBase + (defaultTurno==='Dia' ? inkStyle : plainStyle);
-  var nocheStyle = btnBase + (defaultTurno==='Noche' ? inkStyle : plainStyle);
-
-  var html = '<div class="card">';
-  html += '<div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">';
-  html += 'Inventario de tanques (varilla)';
-  html += '<div style="display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;">';
-  html += '<button id="btn-varilla-dia" style="' + diaStyle + '" onclick="switchTurnoVarilla(this, String.fromCharCode(68,105,97))">Dia</button>';
-  html += '<button id="btn-varilla-noche" style="' + nocheStyle + '" onclick="switchTurnoVarilla(this, String.fromCharCode(78,111,99,104,101))">Noche</button>';
-  html += '</div></div>';
-  html += '<div class="card-body"><div class="tanks-grid" id="tanks-grid-content">';
-  html += renderTankGrid(defaultV);
-  html += '</div></div></div>';
-  return html;
+function mostrarErrorLectura(mensaje) {
+  const banner = document.getElementById('loading-banner');
+  banner.style.display = 'flex';
+  banner.style.background = '#fee2e2';
+  banner.style.borderBottom = '1px solid #fca5a5';
+  banner.style.color = '#991b1b';
+  banner.style.fontWeight = '600';
+  banner.style.fontSize = '13px';
+  banner.style.justifyContent = 'center';
+  banner.style.padding = '12px 18px';
+  banner.innerHTML = '&#9888; No se pudieron leer los datos anteriores. ' + mensaje;
 }
 
+async function loadPrevData() {
+  let lecturaOk = false;
+  try {
+    // Se usa JSONP, igual que en el dashboard, para evitar problemas de
+    // lectura cross-origin con la redireccion de ContentService de Apps Script.
+    const data = await getLastTurnoJSONP();
+    console.log('Respuesta lastTurno:', data);
 
-function switchTurnoVarilla(btn, turno) {
-  document.getElementById('btn-varilla-dia').style.background   = turno==='Dia'   ? 'var(--ink)' : '#fff';
-  document.getElementById('btn-varilla-dia').style.color        = turno==='Dia'   ? '#fff' : '#aaa';
-  document.getElementById('btn-varilla-noche').style.background = turno==='Noche' ? 'var(--ink)' : '#fff';
-  document.getElementById('btn-varilla-noche').style.color      = turno==='Noche' ? '#fff' : '#aaa';
-  if (window._currentDashData && window._currentDashData.varillasPorTurno) {
-    var v = window._currentDashData.varillasPorTurno[turno];
-    document.getElementById('tanks-grid-content').innerHTML = renderTankGrid(v || null);
+    if (!data || typeof data !== 'object') {
+      throw new Error('El servidor no devolvio un objeto de datos valido.');
+    }
+
+    if (data.error) {
+      throw new Error(String(data.error));
+    }
+
+    if (!data.readings) {
+      throw new Error('La respuesta no contiene "readings". Revisa doGet(action=lastTurno).');
+    }
+
+    prevReadings = data.readings || {};
+    prevPrices   = data.prices || {};
+
+    if (prevPrices.diesel)  document.getElementById('precio-diesel').value  = prevPrices.diesel;
+    if (prevPrices.regular) document.getElementById('precio-regular').value = prevPrices.regular;
+    if (prevPrices.premium) document.getElementById('precio-premium').value = prevPrices.premium;
+
+    // Auto-set next turno and fecha based on last report
+    if (data.lastTurno && data.lastFecha) {
+      const lastTurno = data.lastTurno;
+      const lastFecha = data.lastFecha;
+
+      if (lastTurno === 'Noche') {
+        // Next is Dia, next calendar day
+        const d = new Date(lastFecha + 'T12:00:00');
+        d.setDate(d.getDate() + 1);
+        document.getElementById('fecha').value = d.toISOString().split('T')[0];
+        document.getElementById('turno-val').value = 'Dia';
+      } else {
+        // Last was Dia, next is Noche, same day
+        document.getElementById('fecha').value = lastFecha;
+        document.getElementById('turno-val').value = 'Noche';
+      }
+    } else {
+      throw new Error('La respuesta no contiene "lastTurno" y/o "lastFecha".');
+    }
+
+    lecturaOk = true;
+  } catch(e) {
+    console.error('Error cargando datos anteriores:', e);
+    mostrarErrorLectura(e && e.message ? e.message : 'Error desconocido.');
+  }
+
+  buildSurtidores();
+
+  // Si hubo error, conservamos el banner rojo de diagnostico.
+  if (!lecturaOk) return;
+
+  // Show detected turno/fecha as info banner
+  const turnoVal = document.getElementById('turno-val').value;
+  const fechaVal = document.getElementById('fecha').value;
+  const banner = document.getElementById('loading-banner');
+  if (fechaVal) {
+    const [y,m,d] = fechaVal.split('-');
+    const mesesFull = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    banner.innerHTML = 'Turno ' + turnoVal + ' &mdash; ' + d + ' de ' + mesesFull[parseInt(m)] + ' ' + y;
+    banner.style.display = 'flex';
+    banner.style.background = 'var(--bg)';
+    banner.style.borderBottom = '2px solid var(--border)';
+    banner.style.color = 'var(--ink)';
+    banner.style.fontWeight = '700';
+    banner.style.fontSize = '18px';
+    banner.style.justifyContent = 'center';
+    banner.style.padding = '16px 18px';
+  } else {
+    mostrarErrorLectura('El servidor respondio, pero no se pudo determinar la fecha del siguiente turno.');
   }
 }
 
+function v(id) { return parseFloat(document.getElementById(id)?.value) || 0; }
+function fmt(n) { return 'S/ ' + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function sumGroup(g) {
+  return [...document.querySelectorAll('[data-group="' + g + '"]')]
+    .reduce((s, el) => s + (parseFloat(el.value) || 0), 0);
+}
 
-function renderTendencias(hist) {
-  if (!hist || !hist.dias || hist.dias.length < 1) return '';
-  var dias = hist.dias;
-  var mes  = hist.mes;
+function getPrecio(comb) {
+  if (comb === 'Diesel')  return parseFloat(document.getElementById('precio-diesel').value)  || 0;
+  if (comb === 'Regular') return parseFloat(document.getElementById('precio-regular').value) || 0;
+  if (comb === 'Premium') return parseFloat(document.getElementById('precio-premium').value) || 0;
+  return 0;
+}
 
-  function fmtFecha(f) {
-    var p = f.split('-');
-    var m = ['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-    return p[2] + '/' + m[parseInt(p[1])];
+function recalcular() {
+  const pD = v('precio-diesel'), pR = v('precio-regular'), pP = v('precio-premium');
+  const sumSurt = (tipo) => SURTIDORES.filter(s => s.tipo === tipo)
+    .reduce((sum, s) => sum + (v(s.id) - (prevReadings[s.id] || 0)), 0);
+  const galD = sumSurt('diesel'), galR = sumSurt('regular'), galP = sumSurt('premium');
+  const vD = galD*pD, vR = galR*pR, vP = galP*pP, vT = vD+vR+vP;
+  const hasR = galD !== 0 || galR !== 0 || galP !== 0;
+
+  document.getElementById('lc-gal-diesel').textContent  = hasR ? galD.toFixed(3) + ' gal -> ' + fmt(vD) : '-- gal -- S/';
+  document.getElementById('lc-gal-regular').textContent = hasR ? galR.toFixed(3) + ' gal -> ' + fmt(vR) : '-- gal -- S/';
+  document.getElementById('lc-gal-premium').textContent = hasR ? galP.toFixed(3) + ' gal -> ' + fmt(vP) : '-- gal -- S/';
+  document.getElementById('lc-total').textContent       = hasR ? fmt(vT) : 'S/ --';
+
+  const ef = v('efectivo'), al = v('almuerzo');
+  const vi = sumGroup('visa'), de = sumGroup('dep');
+  const iz = sumGroup('izipay'), ya = sumGroup('yape');
+  const cr = sumGroup('credito-monto'), ga = sumGroup('gasto-monto');
+  const cobrado = ef + vi + de + iz + ya + cr + al + ga;
+
+  document.getElementById('sub-visa').textContent    = fmt(vi);
+  document.getElementById('sub-dep').textContent     = fmt(de);
+  document.getElementById('sub-izipay').textContent  = fmt(iz);
+  document.getElementById('sub-yape').textContent    = fmt(ya);
+  document.getElementById('sub-credito').textContent = fmt(cr);
+  document.getElementById('sub-gasto').textContent   = fmt(ga);
+
+  document.getElementById('cp-teorico').textContent  = hasR ? fmt(vT) : 'S/ --';
+  document.getElementById('cp-efectivo').textContent = fmt(ef);
+  document.getElementById('cp-visa').textContent     = fmt(vi);
+  document.getElementById('cp-dep').textContent      = fmt(de);
+  document.getElementById('cp-izipay').textContent   = fmt(iz);
+  document.getElementById('cp-yape').textContent     = fmt(ya);
+  document.getElementById('cp-credito').textContent  = fmt(cr);
+  document.getElementById('cp-almuerzo').textContent = fmt(al);
+  document.getElementById('cp-gastos').textContent   = fmt(ga);
+  document.getElementById('cp-cobrado').textContent  = fmt(cobrado);
+
+  const result = document.getElementById('cp-result');
+  const btn    = document.getElementById('btn-enviar');
+  if (!hasR) { result.className='cuadre-result'; result.innerHTML='<span></span><span></span>'; btn.className='btn-submit ok'; btn.textContent='ENVIAR REPORTE'; return; }
+  const diff = vT - cobrado;
+  const ok   = Math.abs(diff) < 5;
+  if (ok) {
+    result.className='cuadre-result ok';
+    result.innerHTML='<span>Cuadre correcto</span><span></span>';
+    btn.className='btn-submit ok'; btn.textContent='ENVIAR REPORTE';
+  } else {
+    result.className='cuadre-result warn';
+    result.innerHTML='<span>Diferencia de ' + fmt(diff) + '</span><span>' + (diff>0?'Falta cobrar':'Sobra') + '</span>';
+    btn.className='btn-submit warn'; btn.textContent='ENVIAR CON DIFERENCIA DE ' + fmt(diff);
   }
-
-  var html = '';
-
-  // Resumen del mes
-  html += '<div class="card"><div class="card-header">Resumen del mes</div>';
-  html += '<div class="card-body"><div class="mes-grid">';
-  html += '<div class="mes-stat"><div class="ms-val">' + fmt(mes.total) + '</div><div class="ms-lbl">Venta total</div></div>';
-  html += '<div class="mes-stat"><div class="ms-val">' + mes.dias + '</div><div class="ms-lbl">D&iacute;as operados</div></div>';
-  html += '<div class="mes-stat"><div class="ms-val" style="color:#7c3aed;">' + fmt(mes.creditos) + '</div><div class="ms-lbl">Cr&eacute;ditos dados</div></div>';
-  html += '</div></div></div>';
-
-  // Cobros por dia: dinero real vs creditos
-  var maxV = Math.max.apply(null, dias.map(function(d){ return d.ventaTotal||0; })) || 1;
-
-  var ventaBars = '';
-  dias.forEach(function(d) {
-    var dinero   = (d.ventaTotal||0) - (d.creditos||0);
-    var creditos = d.creditos || 0;
-    var hD = Math.round((dinero/maxV)*130);
-    var hC = Math.round((creditos/maxV)*130);
-    var dLabel = dinero > 0 ? 'S/'+Math.round(dinero/1000)+'k' : '';
-    var cLabel = creditos > 0 ? 'S/'+Math.round(creditos/1000)+'k' : '';
-    ventaBars += '<div class="chart-bar-group" style="margin:0 2px;">';
-    ventaBars += '<div style="display:flex;gap:4px;align-items:flex-end;width:100%;">';
-    // Dinero bar with label on top
-    ventaBars += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;">';
-    ventaBars += '<div style="font-size:8px;font-weight:700;color:#0891b2;">' + dLabel + '</div>';
-    ventaBars += '<div style="width:100%;height:'+hD+'px;background:#0891b2;border-radius:3px 3px 0 0;min-height:1px;" title="Dinero: S/ '+dinero.toFixed(0)+'"></div>';
-    ventaBars += '</div>';
-    // Credito bar with label on top
-    ventaBars += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;">';
-    ventaBars += '<div style="font-size:8px;font-weight:700;color:#7c3aed;">' + cLabel + '</div>';
-    ventaBars += '<div style="width:100%;height:'+hC+'px;background:#7c3aed;border-radius:3px 3px 0 0;min-height:1px;" title="Credito: S/ '+creditos.toFixed(0)+'"></div>';
-    ventaBars += '</div>';
-    ventaBars += '</div>';
-    ventaBars += '<div class="chart-label">' + fmtFecha(d.fecha) + '</div>';
-    ventaBars += '</div>';
-  });
-
-  html += '<div class="card"><div class="card-header">Cobros por d&iacute;a</div><div class="card-body">';
-  html += '<div class="chart-bars">' + ventaBars + '</div>';
-  html += '<div class="chart-legend" style="margin-top:8px;">';
-  html += '<div class="legend-item"><div class="legend-dot" style="background:#0891b2"></div>Dinero recibido</div>';
-  html += '<div class="legend-item"><div class="legend-dot" style="background:#7c3aed"></div>Cr&eacute;ditos</div>';
-  html += '</div></div></div>';
-
-  // Galones por dia
-  var maxG = Math.max.apply(null, dias.map(function(d){
-    return Math.max(d.galDiesel||0, d.galRegular||0, d.galPremium||0);
-  })) || 1;
-
-  var galBars = '';
-  dias.forEach(function(d) {
-    var hD = Math.round(((d.galDiesel||0)/maxG)*120);
-    var hR = Math.round(((d.galRegular||0)/maxG)*120);
-    var hP = Math.round(((d.galPremium||0)/maxG)*120);
-    galBars += '<div class="chart-bar-group" style="margin:0 4px;">';
-    galBars += '<div style="display:flex;gap:3px;align-items:flex-end;height:120px;width:100%;">';
-    galBars += '<div style="flex:1;height:'+hD+'px;background:var(--diesel);border-radius:3px 3px 0 0;min-height:2px;" title="Diesel: '+((d.galDiesel||0).toFixed(0))+' gal"></div>';
-    galBars += '<div style="flex:1;height:'+hR+'px;background:var(--regular);border-radius:3px 3px 0 0;min-height:2px;" title="Regular: '+((d.galRegular||0).toFixed(0))+' gal"></div>';
-    galBars += '<div style="flex:1;height:'+hP+'px;background:var(--premium);border-radius:3px 3px 0 0;min-height:2px;" title="Premium: '+((d.galPremium||0).toFixed(0))+' gal"></div>';
-    galBars += '</div>';
-    galBars += '<div class="chart-label">' + fmtFecha(d.fecha) + '</div>';
-    galBars += '</div>';
-  });
-
-  html += '<div class="card"><div class="card-header">Galones despachados por d&iacute;a</div><div class="card-body">';
-  html += '<div style="display:flex;gap:6px;">';
-  var maxGR = Math.round(maxG/100)*100 || 100;
-  html += '<div style="display:flex;flex-direction:column;justify-content:space-between;padding-bottom:22px;width:32px;text-align:right;">';
-  html += '<div style="font-size:9px;color:#aaa;">' + maxGR + '</div>';
-  html += '<div style="font-size:9px;color:#aaa;">' + Math.round(maxGR*0.5) + '</div>';
-  html += '<div style="font-size:9px;color:#aaa;">0</div>';
-  html += '</div>';
-  html += '<div style="flex:1;"><div class="chart-bars">' + galBars + '</div></div>';
-  html += '</div>';
-  html += '<div class="chart-legend">';
-  html += '<div class="legend-item"><div class="legend-dot" style="background:var(--diesel)"></div>Diesel</div>';
-  html += '<div class="legend-item"><div class="legend-dot" style="background:var(--regular)"></div>Regular</div>';
-  html += '<div class="legend-item"><div class="legend-dot" style="background:var(--premium)"></div>Premium</div>';
-  html += '</div></div></div>';
-
-  return html;
 }
 
-
-function toTitleCase(str) {
-  if (!str) return '';
-  return str.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+function addSimple(group) {
+  const list = document.getElementById('list-' + group);
+  const div = document.createElement('div'); div.className='dynamic-item';
+  const inp = document.createElement('input'); inp.type='number'; inp.step='0.01'; inp.placeholder='0.00';
+  inp.dataset.group = group; inp.oninput = recalcular;
+  const btn = document.createElement('button'); btn.className='btn-remove'; btn.textContent='\u00d7';
+  btn.onclick = () => { div.remove(); recalcular(); };
+  div.appendChild(inp); div.appendChild(btn); list.appendChild(div); inp.focus();
 }
 
-function render(data, fecha) {
-  window._currentDashData = data;
-  if (!data.tieneDatos) {
-    document.getElementById('main').innerHTML = '<div class="state-msg"><div class="icon">&#128233;</div><div>Sin reportes para esta fecha.</div></div>';
+function addNocap(group) {
+  const list = document.getElementById('list-' + group);
+  const div = document.createElement('div'); div.className='dynamic-item';
+  const inp = document.createElement('input'); inp.type='number'; inp.step='0.01'; inp.placeholder='0.00';
+  inp.dataset.group = group; inp.oninput = recalcular;
+  const tog = document.createElement('button'); tog.type='button'; tog.className='nocap-btn';
+  tog.textContent='Sin captura'; tog.dataset.active='false'; tog.dataset.group=group+'-nocap';
+  tog.onclick = function() {
+    const on = this.dataset.active==='true';
+    this.dataset.active = on?'false':'true';
+    this.classList.toggle('active', !on);
+    this.textContent = on?'Sin captura':'Sin captura';
+  };
+  const btn = document.createElement('button'); btn.className='btn-remove'; btn.textContent='\u00d7';
+  btn.onclick = () => { div.remove(); recalcular(); };
+  div.appendChild(inp); div.appendChild(tog); div.appendChild(btn); list.appendChild(div); inp.focus();
+}
+
+function addCredito() {
+  const list = document.getElementById('list-credito');
+  const wrap = document.createElement('div'); wrap.className='credit-wrapper';
+
+  const rmv = document.createElement('button'); rmv.className='btn-remove'; rmv.textContent='\u00d7';
+  rmv.style.cssText='position:absolute;top:6px;right:8px;font-size:20px;';
+  rmv.onclick = () => { wrap.remove(); recalcular(); };
+
+  // Row 1: descripcion + combustible
+  const r1 = document.createElement('div'); r1.className='credit-row1';
+  const desc = document.createElement('input'); desc.type='text'; desc.placeholder='Nombre / empresa';
+  desc.dataset.group='credito-desc';
+  desc.style.cssText='border:1.5px solid var(--border);border-radius:6px;padding:8px 10px;font-size:14px;width:100%;';
+  const sel = document.createElement('select'); sel.dataset.group='credito-combustible';
+  sel.style.cssText='border:1.5px solid var(--border);border-radius:6px;padding:8px 6px;font-size:13px;font-weight:600;background:#fff;min-width:100px;';
+  [['Diesel','Diesel'],['Regular','Regular'],['Premium','Premium']].forEach(function(pair) {
+    const o = document.createElement('option'); o.value=pair[0]; o.textContent=pair[1];
+    if (pair[0]==='Diesel') o.selected=true; sel.appendChild(o);
+  });
+  r1.appendChild(desc); r1.appendChild(sel);
+
+  // Row 2: galones | monto side by side
+  const r2 = document.createElement('div'); r2.className='credit-row2';
+
+  const galWrap = document.createElement('div'); galWrap.style.cssText='display:flex;flex-direction:column;gap:3px;';
+  const galLbl = document.createElement('div'); galLbl.className='item-label'; galLbl.textContent='Galones';
+  const inpG = document.createElement('input'); inpG.type='number'; inpG.step='0.001'; inpG.placeholder='0.000';
+  inpG.dataset.group='credito-galones';
+  galWrap.appendChild(galLbl); galWrap.appendChild(inpG);
+
+  const montoWrap = document.createElement('div'); montoWrap.style.cssText='display:flex;flex-direction:column;gap:3px;';
+  const montoLbl = document.createElement('div'); montoLbl.className='item-label'; montoLbl.textContent='Monto S/';
+  const inpM = document.createElement('input'); inpM.type='number'; inpM.step='0.01'; inpM.placeholder='0.00';
+  inpM.dataset.group='credito-monto';
+  montoWrap.appendChild(montoLbl); montoWrap.appendChild(inpM);
+
+  r2.appendChild(galWrap); r2.appendChild(montoWrap);
+
+  // Mutual calculation
+  var busy = false;
+  inpG.addEventListener('input', function() {
+    if (busy) return; busy=true;
+    var p=getPrecio(sel.value), g=parseFloat(inpG.value)||0;
+    if (p) inpM.value=(g*p).toFixed(2);
+    busy=false; recalcular();
+  });
+  inpM.addEventListener('input', function() {
+    if (busy) return; busy=true;
+    var p=getPrecio(sel.value), m=parseFloat(inpM.value)||0;
+    if (p) inpG.value=(m/p).toFixed(3);
+    busy=false; recalcular();
+  });
+  sel.addEventListener('change', function() {
+    var g=parseFloat(inpG.value)||0, p=getPrecio(sel.value);
+    if (g&&p) inpM.value=(g*p).toFixed(2);
+    recalcular();
+  });
+
+  wrap.appendChild(rmv); wrap.appendChild(r1); wrap.appendChild(r2);
+  list.appendChild(wrap); desc.focus();
+}
+
+function addGasto() {
+  const list = document.getElementById('list-gasto');
+  const div = document.createElement('div'); div.className='dynamic-item';
+  const desc = document.createElement('input'); desc.type='text'; desc.placeholder='Descripcion'; desc.className='wide'; desc.dataset.group='gasto-desc';
+  const monto = document.createElement('input'); monto.type='number'; monto.step='0.01'; monto.placeholder='0.00'; monto.dataset.group='gasto-monto'; monto.oninput=recalcular;
+  const btn = document.createElement('button'); btn.className='btn-remove'; btn.textContent='\u00d7';
+  btn.onclick = () => { div.remove(); recalcular(); };
+  div.appendChild(desc); div.appendChild(monto); div.appendChild(btn); list.appendChild(div); desc.focus();
+}
+
+function addGas() {
+  const list = document.getElementById('list-gas');
+  const wrap = document.createElement('div'); wrap.className='gas-wrapper';
+  const rmv = document.createElement('button'); rmv.className='btn-remove'; rmv.textContent='\u00d7';
+  rmv.style.cssText='position:absolute;top:6px;right:6px;font-size:20px;'; rmv.onclick=()=>wrap.remove();
+  const t1=document.createElement('div');
+  t1.innerHTML='<div class="item-label">Tipo de gas</div>';
+  const i1=document.createElement('input'); i1.type='text'; i1.placeholder='Ej: Solgas'; i1.dataset.group='gas-tipo'; t1.appendChild(i1);
+  const t2=document.createElement('div');
+  t2.innerHTML='<div class="item-label">Monto S/</div>';
+  const i2=document.createElement('input'); i2.type='number'; i2.step='0.01'; i2.placeholder='0.00'; i2.dataset.group='gas-monto'; t2.appendChild(i2);
+  wrap.appendChild(rmv); wrap.appendChild(t1); wrap.appendChild(t2); list.appendChild(wrap); i1.focus();
+}
+
+function addGalonera() {
+  const list = document.getElementById('list-galonera');
+  const wrap = document.createElement('div'); wrap.className='galonera-wrapper';
+  const rmv = document.createElement('button'); rmv.className='btn-remove'; rmv.textContent='\u00d7';
+  rmv.style.cssText='position:absolute;top:6px;right:6px;font-size:20px;'; rmv.onclick=()=>wrap.remove();
+  const t1=document.createElement('div');
+  t1.innerHTML='<div class="item-label">Descripcion</div>';
+  const i1=document.createElement('input'); i1.type='text'; i1.placeholder='Ej: 10 gal'; i1.dataset.group='galonera-desc'; t1.appendChild(i1);
+  const t2=document.createElement('div');
+  t2.innerHTML='<div class="item-label">Monto S/</div>';
+  const i2=document.createElement('input'); i2.type='number'; i2.step='0.01'; i2.placeholder='0.00'; i2.dataset.group='galonera-monto'; t2.appendChild(i2);
+  wrap.appendChild(rmv); wrap.appendChild(t1); wrap.appendChild(t2); list.appendChild(wrap); i1.focus();
+}
+
+function buildPagos() {
+  const pagos = [];
+  document.querySelectorAll('[data-group="visa"]').forEach(el => { const m=parseFloat(el.value)||0; if(m) pagos.push({tipo:'Visa',monto:m,sinCaptura:false}); });
+  document.querySelectorAll('[data-group="dep"]').forEach(el => { const m=parseFloat(el.value)||0; if(m) pagos.push({tipo:'Deposito',monto:m,sinCaptura:false}); });
+  const izInp=[...document.querySelectorAll('[data-group="izipay"]')];
+  const izNC =[...document.querySelectorAll('[data-group="izipay-nocap"]')];
+  izInp.forEach((el,i) => { const m=parseFloat(el.value)||0; if(m) pagos.push({tipo:'Izipay',monto:m,sinCaptura:izNC[i]?.dataset.active==='true'}); });
+  const yaInp=[...document.querySelectorAll('[data-group="yape"]')];
+  const yaNC =[...document.querySelectorAll('[data-group="yape-nocap"]')];
+  yaInp.forEach((el,i) => { const m=parseFloat(el.value)||0; if(m) pagos.push({tipo:'Yape',monto:m,sinCaptura:yaNC[i]?.dataset.active==='true'}); });
+  return pagos;
+}
+
+// ── Auto-save to localStorage ────────────────────────────────
+function guardarBorrador() {
+  try {
+    const datos = {
+      efectivo: document.getElementById('efectivo')?.value || '',
+      almuerzo: document.getElementById('almuerzo')?.value || '',
+      varD1: document.getElementById('var-d1')?.value || '',
+      varReg: document.getElementById('var-reg')?.value || '',
+      varPrem: document.getElementById('var-prem')?.value || '',
+      varD2: document.getElementById('var-d2')?.value || '',
+      precioDiesel: document.getElementById('precio-diesel')?.value || '',
+      precioRegular: document.getElementById('precio-regular')?.value || '',
+      precioPremium: document.getElementById('precio-premium')?.value || '',
+      surtidores: {},
+      visas: [],
+      deps: [],
+      izipays: [],
+      yapes: [],
+      creditos: [],
+      gastos: [],
+      gas: [],
+      galoneras: [],
+    };
+    // Surtidores
+    ['s1','s2','s3','s4','s5','s6','s7','s8',
+     's9','s10','s11','s12','s13','s14','s15','s16'].forEach(id => {
+      datos.surtidores[id] = document.getElementById(id)?.value || '';
+    });
+    // Dynamic lists
+    document.querySelectorAll('[data-group="visa"]').forEach(el => datos.visas.push(el.value));
+    document.querySelectorAll('[data-group="dep"]').forEach(el => datos.deps.push(el.value));
+    document.querySelectorAll('[data-group="izipay"]').forEach((el,i) => {
+      const nc = document.querySelectorAll('[data-group="izipay-nocap"]')[i];
+      datos.izipays.push({v: el.value, nc: nc?.dataset.active === 'true'});
+    });
+    document.querySelectorAll('[data-group="yape"]').forEach((el,i) => {
+      const nc = document.querySelectorAll('[data-group="yape-nocap"]')[i];
+      datos.yapes.push({v: el.value, nc: nc?.dataset.active === 'true'});
+    });
+    document.querySelectorAll('[data-group="credito-desc"]').forEach((el,i) => {
+      const combs = document.querySelectorAll('[data-group="credito-combustible"]');
+      const gals  = document.querySelectorAll('[data-group="credito-galones"]');
+      const mons  = document.querySelectorAll('[data-group="credito-monto"]');
+      datos.creditos.push({desc: el.value, comb: combs[i]?.value, gal: gals[i]?.value, mon: mons[i]?.value});
+    });
+    document.querySelectorAll('[data-group="gasto-desc"]').forEach((el,i) => {
+      const mons = document.querySelectorAll('[data-group="gasto-monto"]');
+      datos.gastos.push({desc: el.value, mon: mons[i]?.value});
+    });
+    document.querySelectorAll('[data-group="gas-tipo"]').forEach((el,i) => {
+      const mons = document.querySelectorAll('[data-group="gas-monto"]');
+      datos.gas.push({tipo: el.value, mon: mons[i]?.value});
+    });
+    document.querySelectorAll('[data-group="galonera-desc"]').forEach((el,i) => {
+      const mons = document.querySelectorAll('[data-group="galonera-monto"]');
+      datos.galoneras.push({desc: el.value, mon: mons[i]?.value});
+    });
+    localStorage.setItem('borrador_grifo', JSON.stringify(datos));
+  } catch(e) {}
+}
+
+function cargarBorrador() {
+  try {
+    const saved = localStorage.getItem('borrador_grifo');
+    if (!saved) return;
+    const datos = JSON.parse(saved);
+
+    // Basic fields
+    if (datos.efectivo) document.getElementById('efectivo').value = datos.efectivo;
+    if (datos.almuerzo) document.getElementById('almuerzo').value = datos.almuerzo;
+    if (datos.varD1)    document.getElementById('var-d1').value   = datos.varD1;
+    if (datos.varReg)   document.getElementById('var-reg').value  = datos.varReg;
+    if (datos.varPrem)  document.getElementById('var-prem').value = datos.varPrem;
+    if (datos.varD2)    document.getElementById('var-d2').value   = datos.varD2;
+    if (datos.precioDiesel)  document.getElementById('precio-diesel').value  = datos.precioDiesel;
+    if (datos.precioRegular) document.getElementById('precio-regular').value = datos.precioRegular;
+    if (datos.precioPremium) document.getElementById('precio-premium').value = datos.precioPremium;
+
+    // Surtidores
+    Object.entries(datos.surtidores || {}).forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      if (el && val) el.value = val;
+    });
+
+    // Dynamic lists
+    (datos.visas || []).forEach(v => { if(v) { addSimple('visa'); document.querySelectorAll('[data-group="visa"]').slice(-1)[0].value = v; }});
+    (datos.deps  || []).forEach(v => { if(v) { addSimple('dep');  document.querySelectorAll('[data-group="dep"]').slice(-1)[0].value  = v; }});
+    (datos.izipays || []).forEach(item => {
+      if (!item.v) return;
+      addNocap('izipay');
+      const inps = [...document.querySelectorAll('[data-group="izipay"]')];
+      const ncs  = [...document.querySelectorAll('[data-group="izipay-nocap"]')];
+      inps[inps.length-1].value = item.v;
+      if (item.nc && ncs[ncs.length-1]) { ncs[ncs.length-1].dataset.active='true'; ncs[ncs.length-1].classList.add('active'); ncs[ncs.length-1].textContent='Sin captura'; }
+    });
+    (datos.yapes || []).forEach(item => {
+      if (!item.v) return;
+      addNocap('yape');
+      const inps = [...document.querySelectorAll('[data-group="yape"]')];
+      const ncs  = [...document.querySelectorAll('[data-group="yape-nocap"]')];
+      inps[inps.length-1].value = item.v;
+      if (item.nc && ncs[ncs.length-1]) { ncs[ncs.length-1].dataset.active='true'; ncs[ncs.length-1].classList.add('active'); ncs[ncs.length-1].textContent='Sin captura'; }
+    });
+    (datos.creditos || []).forEach(item => {
+      if (!item.desc && !item.mon) return;
+      addCredito();
+      const descs = [...document.querySelectorAll('[data-group="credito-desc"]')];
+      const combs = [...document.querySelectorAll('[data-group="credito-combustible"]')];
+      const gals  = [...document.querySelectorAll('[data-group="credito-galones"]')];
+      const mons  = [...document.querySelectorAll('[data-group="credito-monto"]')];
+      const i = descs.length - 1;
+      if (descs[i]) descs[i].value = item.desc || '';
+      if (combs[i] && item.comb) combs[i].value = item.comb;
+      if (gals[i])  gals[i].value  = item.gal || '';
+      if (mons[i])  mons[i].value  = item.mon || '';
+    });
+    (datos.gastos || []).forEach(item => {
+      if (!item.desc && !item.mon) return;
+      addGasto();
+      const descs = [...document.querySelectorAll('[data-group="gasto-desc"]')];
+      const mons  = [...document.querySelectorAll('[data-group="gasto-monto"]')];
+      const i = descs.length - 1;
+      if (descs[i]) descs[i].value = item.desc || '';
+      if (mons[i])  mons[i].value  = item.mon  || '';
+    });
+    (datos.gas || []).forEach(item => {
+      if (!item.tipo && !item.mon) return;
+      addGas();
+      const tipos = [...document.querySelectorAll('[data-group="gas-tipo"]')];
+      const mons  = [...document.querySelectorAll('[data-group="gas-monto"]')];
+      const i = tipos.length - 1;
+      if (tipos[i]) tipos[i].value = item.tipo || '';
+      if (mons[i])  mons[i].value  = item.mon  || '';
+    });
+    (datos.galoneras || []).forEach(item => {
+      if (!item.desc && !item.mon) return;
+      addGalonera();
+      const descs = [...document.querySelectorAll('[data-group="galonera-desc"]')];
+      const mons  = [...document.querySelectorAll('[data-group="galonera-monto"]')];
+      const i = descs.length - 1;
+      if (descs[i]) descs[i].value = item.desc || '';
+      if (mons[i])  mons[i].value  = item.mon  || '';
+    });
+
+    recalcular();
+
+    // Show restore notice
+    const notice = document.createElement('div');
+    notice.style.cssText = 'background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:#92400e;display:flex;justify-content:space-between;align-items:center;';
+    notice.innerHTML = "<span>&#128196; Se restauro un borrador guardado.</span><button onclick=\"this.parentNode.remove();localStorage.removeItem(\'borrador_grifo\')\" style=\"background:none;border:none;color:#92400e;cursor:pointer;font-size:18px;padding:0 4px;\">&#10005;</button>";
+    document.querySelector('.container').insertBefore(notice, document.querySelector('.container').firstChild);
+  } catch(e) {}
+}
+
+function limpiarBorrador() {
+  try { localStorage.removeItem('borrador_grifo'); } catch(e) {}
+}
+
+// Auto-save on any input change
+document.addEventListener('input', guardarBorrador);
+document.addEventListener('change', guardarBorrador);
+
+async function enviar() {
+  // Validate varillas - all must be filled
+  const varIds = ['var-d1','var-reg','var-prem','var-d2'];
+  const varNames = ['Diesel 1','Regular','Premium','Diesel 2'];
+  const missing = varIds.filter(id => !(parseFloat(document.getElementById(id)?.value) > 0));
+  if (missing.length > 0) {
+    const names = missing.map((id,i) => varNames[varIds.indexOf(id)]).join(', ');
+    alert('Por favor completa las lecturas de varilla: ' + names);
     return;
   }
 
-  const t   = data.total;
-  const ok  = data.todosCuadran;
-  const dia   = data.turnos.find(x => x.turno === 'Dia' || x.turno === 'Día');
-  const noche = data.turnos.find(x => x.turno === 'Noche');
+  const btn = document.getElementById('btn-enviar');
+  btn.textContent='Enviando...'; btn.disabled=true;
+  const pagos = buildPagos();
+  const creds = [...document.querySelectorAll('[data-group="credito-desc"]')].map((el,i) => {
+    const combs=[...document.querySelectorAll('[data-group="credito-combustible"]')];
+    const gals =[...document.querySelectorAll('[data-group="credito-galones"]')];
+    const mons =[...document.querySelectorAll('[data-group="credito-monto"]')];
+    let p=[el.value,combs[i]?.value].filter(Boolean).join(' - ');
+    if(parseFloat(gals[i]?.value)) p+=' '+gals[i].value+'gal';
+    if(parseFloat(mons[i]?.value)) p+=' S/'+mons[i].value;
+    return p;
+  }).filter(Boolean).join(' | ');
 
-  // Fuel bar widths
-  const maxV = Math.max(t.ventaDiesel||0, t.ventaRegular||0, t.ventaPremium||0) || 1;
+  const payload = {
+    fecha: document.getElementById('fecha').value,
+    turno: document.getElementById('turno-val').value,
+    precioDiesel: v('precio-diesel'), precioRegular: v('precio-regular'), precioPremium: v('precio-premium'),
+    s1:v('s1'),s2:v('s2'),s3:v('s3'),s4:v('s4'),s5:v('s5'),s6:v('s6'),s7:v('s7'),s8:v('s8'),
+    s9:v('s9'),s10:v('s10'),s11:v('s11'),s12:v('s12'),s13:v('s13'),s14:v('s14'),s15:v('s15'),s16:v('s16'),
+    efectivo:v('efectivo'), almuerzo:v('almuerzo'),
+    visaTotal:   pagos.filter(p=>p.tipo==='Visa').reduce((s,p)=>s+p.monto,0),
+    depTotal:    pagos.filter(p=>p.tipo==='Deposito').reduce((s,p)=>s+p.monto,0),
+    izipayTotal: pagos.filter(p=>p.tipo==='Izipay').reduce((s,p)=>s+p.monto,0),
+    yapeTotal:   pagos.filter(p=>p.tipo==='Yape').reduce((s,p)=>s+p.monto,0),
+    creditosTotal:   sumGroup('credito-monto'),
+    creditosDetalle: creds,
+    gastosTotal:  sumGroup('gasto-monto'),
+    gastosDetalle:[...document.querySelectorAll('[data-group="gasto-desc"]')].map((el,i)=>{const m=document.querySelectorAll('[data-group="gasto-monto"]');return el.value?el.value+' S/'+(parseFloat(m[i]?.value)||0):''}).filter(Boolean).join(' | '),
+    galDiesel:0, galRegular:0, galPremium:0,
+    varD1:v('var-d1'), varReg:v('var-reg'), varPrem:v('var-prem'), varD2:v('var-d2'),
+    gasTotal:   [...document.querySelectorAll('[data-group="gas-monto"]')].reduce((s,el)=>s+(parseFloat(el.value)||0),0),
+    gasDetalle: [...document.querySelectorAll('[data-group="gas-tipo"]')].map((el,i)=>{const m=document.querySelectorAll('[data-group="gas-monto"]');return el.value?el.value+' S/'+(parseFloat(m[i]?.value)||0):''}).filter(Boolean).join(' | '),
+    galoneraTotal:   [...document.querySelectorAll('[data-group="galonera-monto"]')].reduce((s,el)=>s+(parseFloat(el.value)||0),0),
+    galoneraDetalle: [...document.querySelectorAll('[data-group="galonera-desc"]')].map((el,i)=>{const m=document.querySelectorAll('[data-group="galonera-monto"]');return el.value?el.value+' S/'+(parseFloat(m[i]?.value)||0):''}).filter(Boolean).join(' | '),
+    pagos,
+  };
 
-  // Format fecha nicely
-  const [y,m,d2] = fecha.split('-');
-  const meses = ['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-  const fechaLabel = d2 + ' ' + meses[parseInt(m)] + ' ' + y;
-
-  let html = '';
-
-  // Status banner
-  const allDiff = data.turnos.filter(t => Math.abs(t.diferencia||0) >= 5);
-  if (ok) {
-    html += `<div class="status-banner ok"><div class="status-icon">&#10003;</div><div class="status-text"><h2>Cuadre correcto</h2><p>Todos los turnos del ${fechaLabel} cuadran correctamente.</p></div></div>`;
-  } else {
-    html += `<div class="status-banner fail"><div class="status-icon">&#9888;</div><div class="status-text"><h2>Hay diferencias en el cuadre</h2><p>${allDiff.length} turno(s) con diferencia &mdash; revisar detalle abajo.</p></div></div>`;
+  try {
+    await fetch(WEBHOOK_URL, {method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)});
+    // If we get here, the request was sent successfully
+    limpiarBorrador();
+  } catch(e) {
+    // Real network error - restore button and show error
+    btn.disabled = false;
+    btn.style.pointerEvents = '';
+    btn.textContent = 'ENVIAR REPORTE';
+    const errBanner = document.createElement('div');
+    errBanner.style.cssText = 'background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;padding:12px 16px;margin:12px 0;font-size:14px;color:#dc2626;font-weight:600;text-align:center;';
+    errBanner.innerHTML = '&#10060; Error de conexión — no se pudo enviar. Verifica tu internet y vuelve a intentarlo. Tus datos están guardados.';
+    document.querySelector('.container').insertBefore(errBanner, document.getElementById('btn-enviar').parentNode);
+    document.getElementById('btn-enviar').parentNode.scrollIntoView({behavior:'smooth'});
+    return;
   }
 
-  // Venta total
-  html += `
-  <div class="card">
-    <div class="big-number">
-      <div class="label">Venta total del d&iacute;a &mdash; ${fechaLabel}</div>
-      <div class="value">${fmt(t.ventaTotal)}</div>
-    </div>
-    <div class="card-body">
-      <div class="fuel-bars">
-        <div class="fuel-row">
-          <span class="fuel-lbl diesel">DIESEL</span>
-          <div class="bar-wrap"><div class="bar diesel" style="width:${pct(t.ventaDiesel,maxV)}%"></div></div>
-          <span class="fuel-amt">${fmt(t.ventaDiesel)}</span>
-        </div>
-        <div class="fuel-row">
-          <span class="fuel-lbl regular">REGULAR</span>
-          <div class="bar-wrap"><div class="bar regular" style="width:${pct(t.ventaRegular,maxV)}%"></div></div>
-          <span class="fuel-amt">${fmt(t.ventaRegular)}</span>
-        </div>
-        <div class="fuel-row">
-          <span class="fuel-lbl premium">PREMIUM</span>
-          <div class="bar-wrap"><div class="bar premium" style="width:${pct(t.ventaPremium,maxV)}%"></div></div>
-          <span class="fuel-amt">${fmt(t.ventaPremium)}</span>
-        </div>
-      </div>
-    </div>
-  </div>`;
-
-  // Galones
-  html += `
-  <div class="card">
-    <div class="card-header">Galones despachados</div>
-    <div class="card-body">
-      <div class="gal-grid">
-        <div class="gal-item">
-          <div class="gal-label diesel">DIESEL</div>
-          <div class="gal-val">${fmtGal(t.galDiesel)}</div>
-          <div class="gal-unit">galones</div>
-        </div>
-        <div class="gal-item">
-          <div class="gal-label regular">REGULAR</div>
-          <div class="gal-val">${fmtGal(t.galRegular)}</div>
-          <div class="gal-unit">galones</div>
-        </div>
-        <div class="gal-item">
-          <div class="gal-label premium">PREMIUM</div>
-          <div class="gal-val">${fmtGal(t.galPremium)}</div>
-          <div class="gal-unit">galones</div>
-        </div>
-      </div>
-    </div>
-  </div>`;
-
-  // Medios de pago
-  const totalPagos = (t.efectivo||0)+(t.visa||0)+(t.deposito||0)+(t.izipay||0)+(t.yape||0)+(t.creditos||0)+(t.almuerzo||0)+(t.gastos||0);
-  html += `
-  <div class="card">
-    <div class="card-header">Medios de pago</div>
-    <div class="card-body">
-      <div class="pagos-grid">
-        <div class="pago-item highlight"><span class="pago-label">Efectivo</span><span class="pago-val">${fmt(t.efectivo)}</span></div>
-        <div class="pago-item"><span class="pago-label">Visa / Tarjeta</span><span class="pago-val">${fmt(t.visa)}</span></div>
-        <div class="pago-item"><span class="pago-label">Dep&oacute;sito</span><span class="pago-val">${fmt(t.deposito)}</span></div>
-        <div class="pago-item"><span class="pago-label">Izipay QR</span><span class="pago-val">${fmt(t.izipay)}</span></div>
-        <div class="pago-item"><span class="pago-label">Yape BCP</span><span class="pago-val">${fmt(t.yape)}</span></div>
-        <div class="pago-item"><span class="pago-label">Cr&eacute;ditos</span><span class="pago-val">${fmt(t.creditos)}</span></div>
-        ${t.almuerzo ? `<div class="pago-item"><span class="pago-label">Almuerzo</span><span class="pago-val">${fmt(t.almuerzo)}</span></div>` : ''}
-        ${t.gastos   ? `<div class="pago-item"><span class="pago-label">Gastos extra</span><span class="pago-val">${fmt(t.gastos)}</span></div>` : ''}
-      </div>
-    </div>
-  </div>`;
-
-  // Por turno
-  html += `
-  <div class="card">
-    <div class="card-header">Detalle por turno</div>
-    <div class="card-body">
-      <div class="turnos-grid">
-        ${renderTurno(dia, 'Turno D&iacute;a')}
-        ${renderTurno(noche, 'Turno Noche')}
-      </div>
-    </div>
-  </div>`;
-
-  // Creditos detalle
-  if (data.creditosTexto || t.creditos) {
-    const items = data.creditosTexto ? data.creditosTexto.split('|').map(function(s){return s.trim();}).filter(Boolean) : [];
-    var creditosHtml = '<div class="card"><div class="card-header">Cr&eacute;ditos del d&iacute;a &mdash; Total: ' + fmt(t.creditos) + '</div><div class="card-body">';
-    if (items.length > 0) {
-      items.forEach(function(item) {
-        var montoMatch  = item.match(/S\/([\d.]+)/);
-        var galMatch    = item.match(/([\d.]+)gal/);
-        var combustMatch = item.match(/-(\s*)(Diesel|Regular|Premium)/i);
-        var monto    = montoMatch  ? 'S/ ' + parseFloat(montoMatch[1]).toFixed(2) : '';
-        var galones  = galMatch    ? galMatch[1] + ' gal' : '';
-        var combust  = combustMatch ? combustMatch[2] : '';
-        var nombre = item
-          .replace(/\s*-\s*(Diesel|Regular|Premium)[^|]*/i, '')
-          .replace(/S\/[\d.]+/, '')
-          .replace(/[\d.]+gal/, '')
-          .replace(/-$/, '')
-          .trim();
-        nombre = toTitleCase(nombre);
-        var detalleRight = [combust, galones, monto].filter(Boolean).join(' ');
-        creditosHtml += '<div style="padding:8px 0;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;font-size:13px;gap:12px;">';
-        creditosHtml += '<span style="color:var(--ink);">' + nombre + '</span>';
-        creditosHtml += '<span style="font-family:var(--mono);font-weight:700;color:#7c3aed;white-space:nowrap;">' + detalleRight + '</span>';
-        creditosHtml += '</div>';
-      });
-    } else {
-      creditosHtml += '<div style="font-size:12px;color:var(--gray);">Sin detalle registrado</div>';
-    }
-    creditosHtml += '</div></div>';
-    html += creditosHtml;
-  }
-
-  // Gastos detalle
-  if (data.gastosTexto || t.gastos) {
-    const gitems = data.gastosTexto ? data.gastosTexto.split('|').map(function(s){return s.trim();}).filter(Boolean) : [];
-    var gastosHtml = '<div class="card"><div class="card-header">Gastos extra del d&iacute;a &mdash; Total: ' + fmt(t.gastos) + '</div><div class="card-body">';
-    if (gitems.length > 0) {
-      gitems.forEach(function(item) {
-        var parts  = item.split(' S/');
-        var nombre = toTitleCase(parts[0].trim());
-        var monto  = parts[1] ? 'S/ ' + parseFloat(parts[1]).toFixed(2) : '';
-        gastosHtml += '<div style="padding:8px 0;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;font-size:13px;">';
-        gastosHtml += '<span style="color:var(--ink);">' + nombre + '</span>';
-        gastosHtml += '<span style="font-family:var(--mono);font-weight:700;color:#dc2626;">' + monto + '</span>';
-        gastosHtml += '</div>';
-      });
-    } else {
-      gastosHtml += '<div style="font-size:12px;color:var(--gray);">Sin detalle registrado</div>';
-    }
-    gastosHtml += '</div></div>';
-    html += gastosHtml;
-  }
-
-  // Tanks
-  if (data.varillas) {
-    html += renderTanks(data.varillas, data.varillasPorTurno);
-  }
-
-  // Tendencias historicas - at the very end
-  if (_histCache && _histCache.dias) {
-    console.log('Hist dias:', _histCache.dias.length);
-    html += renderTendencias(_histCache);
-  } else {
-    console.log('No histCache or no dias', _histCache);
-  }
-
-  html += `<div class="footer">Actualizado autom&aacute;ticamente &bull; Grifo</div>`;
-  document.getElementById('main').innerHTML = html;
+  document.body.innerHTML =
+    '<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 20px;gap:20px;background:#f0f4f8;">' +
+    '<div style="font-size:64px;">&#10003;</div>' +
+    '<div style="font-size:22px;font-weight:700;color:#1a1a2e;">Reporte enviado</div>' +
+    '<div style="font-size:14px;color:#666;max-width:280px;line-height:1.6;">Turno <strong>' + payload.turno + '</strong> del <strong>' + payload.fecha + '</strong> registrado.</div>' +
+    '<div style="font-size:12px;color:#bbb;margin-top:10px;">Puedes cerrar esta pagina.</div></div>';
 }
 
-function renderTurno(t, label) {
-  if (!t) return `<div class="turno-card empty"><div class="turno-title">${label}</div><div style="font-size:12px;color:var(--gray);">Sin reporte</div></div>`;
-  const cuadra = Math.abs(t.diferencia||0) < 5;
-  return `
-  <div class="turno-card ${cuadra?'ok':'fail'}">
-    <div class="turno-title">${label}</div>
-    <div class="turno-stat"><span class="lbl">Venta</span><span class="val">${fmt(t.ventaTotal)}</span></div>
-    <div class="turno-stat"><span class="lbl">Diesel</span><span class="val">${fmtGal(t.galDieselReal)} gal</span></div>
-    <div class="turno-stat"><span class="lbl">Regular</span><span class="val">${fmtGal(t.galRegularReal)} gal</span></div>
-    <div class="turno-stat"><span class="lbl">Premium</span><span class="val">${fmtGal(t.galPremiumReal)} gal</span></div>
-    <div class="turno-stat"><span class="lbl">Cobrado</span><span class="val">${fmt(t.totalCobrado)}</span></div>
-    <span class="turno-badge ${cuadra?'ok':'fail'}">${cuadra?'&#10003; Cuadra':'&#10007; Dif. '+fmt(Math.abs(t.diferencia))}</span>
-  </div>`;
-}
-
-document.getElementById('fecha-input').value = getToday();
-loadData();
+loadPrevData();
 </script>
 </body>
 </html>
